@@ -418,9 +418,9 @@ button.pkmnsc, button.trashsc, button.editsc, button.addsc{
 }
 
 .menu-sprite, button.pkmnsc img {
-    height: 36px;
+    height: 30px;
     width: 40px;
-    object-fit: contain;
+    object-fit: none;
 }
 
 #toast {

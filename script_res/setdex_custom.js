@@ -65,34 +65,36 @@ var calcToShowdownFormes = {
     "Terapagos":"Terapagos-Terastal",
 };
 
-// Temporary switch from Smogon minisprites (currently returning 404) to Pokemon Showdown gen5 sprites
-const SHOWDOWN_SPRITE_BASE = 'https://play.pokemonshowdown.com/sprites/gen5/';
-const SHOWDOWN_SPRITE_OVERRIDES = {
+// Temporary switch from Smogon minisprites (returning 404) to Showdown's 40x30 pokemonicons-sheet.png
+const SHOWDOWN_ICON_SHEET = 'https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png';
+const BLANK_PIXEL_SRC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const SHOWDOWN_ICON_OVERRIDES = {
     'Aegislash-Shield': 'aegislash',
     'Wishiwashi-Solo': 'wishiwashi',
     'Minior-Down': 'minior',
     'Minior-Up': 'minior',
-    'Ash-Greninja': 'greninja-ash',
-    'Ultra Necrozma': 'necrozma-ultra',
-    'Toxtricity-Low-Key-Gmax': 'toxtricity-gmax',
+    'Ash-Greninja': 'greninjaash',
+    'Ultra Necrozma': 'necrozmaultra',
+    'Toxtricity-Low-Key-Gmax': 'toxtricitygmax',
 };
-const HYPHENATED_BASE_SPECIES = [
-    'Ho-Oh', 'Porygon-Z', 'Jangmo-o', 'Hakamo-o', 'Kommo-o',
-    'Ting-Lu', 'Chien-Pao', 'Wo-Chien', 'Chi-Yu', 'Nidoran-F', 'Nidoran-M',
-];
+const LOCAL_SPRITE_EXCEPTIONS = {
+    'Urshifu': 'image_res/urshifu-single.png',
+    'Urshifu-Rapid-Strike': 'image_res/urshifu-rapid.png',
+    'Meowstic-M-Mega': 'image_res/meowstic-mega-m.png',
+    'Meowstic-F-Mega': 'image_res/meowstic-mega-f.png',
+};
 
-function toShowdownSpriteId(name) {
-    if (name in SHOWDOWN_SPRITE_OVERRIDES) {
-        return SHOWDOWN_SPRITE_OVERRIDES[name];
+function getShowdownIconNum(name) {
+    let id = SHOWDOWN_ICON_OVERRIDES[name] || name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let num = 0;
+    if (window.BattlePokemonSprites && window.BattlePokemonSprites[id] && window.BattlePokemonSprites[id].num) {
+        num = window.BattlePokemonSprites[id].num;
     }
-    const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
-    for (let i = 0; i < HYPHENATED_BASE_SPECIES.length; i++) {
-        let base = HYPHENATED_BASE_SPECIES[i];
-        if (name === base) return clean(base);
-        if (name.startsWith(base + '-')) return clean(base) + '-' + clean(name.slice(base.length + 1));
+    if (num < 0 || num > 1025) num = 0;
+    if (window.BattlePokemonIconIndexes && window.BattlePokemonIconIndexes[id]) {
+        num = window.BattlePokemonIconIndexes[id];
     }
-    let dashIdx = name.indexOf('-');
-    return dashIdx === -1 ? clean(name) : clean(name.slice(0, dashIdx)) + '-' + clean(name.slice(dashIdx + 1));
+    return num;
 }
 
 function setSidebarSprite(imgSelector, displayName, setDetails) {
@@ -141,21 +143,22 @@ function setSidebarSprite(imgSelector, displayName, setDetails) {
         displayName = displayName + '-Gmax';
     }
 
-    let primaryId = toShowdownSpriteId(displayName);
-    let fallbackId = toShowdownSpriteId(fallbackName);
     let $img = $(imgSelector).off('error');
-    $img.prop('src', SHOWDOWN_SPRITE_BASE + primaryId + '.png')
-        .one('error', function () {
-            if (fallbackId !== primaryId) {
-                $img.prop('src', SHOWDOWN_SPRITE_BASE + fallbackId + '.png')
-                    .one('error', function () {
-                        $img.prop('src', 'image_res/empty-slot.png');
-                    });
-            }
-            else {
-                $img.prop('src', 'image_res/empty-slot.png');
-            }
-        });
+    if (displayName in LOCAL_SPRITE_EXCEPTIONS) {
+        $img.css('background', '').prop('src', LOCAL_SPRITE_EXCEPTIONS[displayName]);
+        return;
+    }
+
+    let iconNum = getShowdownIconNum(displayName) || getShowdownIconNum(fallbackName);
+    if (iconNum > 0) {
+        let left = (iconNum % 12) * 40;
+        let top = Math.floor(iconNum / 12) * 30;
+        $img.prop('src', BLANK_PIXEL_SRC)
+            .css('background', `transparent url(${SHOWDOWN_ICON_SHEET}) no-repeat scroll -${left}px -${top}px`);
+    }
+    else {
+        $img.css('background', '').prop('src', 'image_res/empty-slot.png');
+    }
 }
 
 //For importing Hidden Power sets since for some reason Showdown neither explicitly puts IVs in the import that matches their default NOR uses an algorithm for said defaults
