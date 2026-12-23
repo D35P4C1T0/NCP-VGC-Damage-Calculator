@@ -417,10 +417,10 @@ button.pkmnsc, button.trashsc, button.editsc, button.addsc{
     color:#9f9f9f;
 }
 
-.menu-sprite {
-    height: 30px;
+.menu-sprite, button.pkmnsc img {
+    height: 36px;
     width: 40px;
-    object-fit: none;
+    object-fit: contain;
 }
 
 #toast {

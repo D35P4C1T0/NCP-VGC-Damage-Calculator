@@ -65,6 +65,99 @@ var calcToShowdownFormes = {
     "Terapagos":"Terapagos-Terastal",
 };
 
+// Temporary switch from Smogon minisprites (currently returning 404) to Pokemon Showdown gen5 sprites
+const SHOWDOWN_SPRITE_BASE = 'https://play.pokemonshowdown.com/sprites/gen5/';
+const SHOWDOWN_SPRITE_OVERRIDES = {
+    'Aegislash-Shield': 'aegislash',
+    'Wishiwashi-Solo': 'wishiwashi',
+    'Minior-Down': 'minior',
+    'Minior-Up': 'minior',
+    'Ash-Greninja': 'greninja-ash',
+    'Ultra Necrozma': 'necrozma-ultra',
+    'Toxtricity-Low-Key-Gmax': 'toxtricity-gmax',
+};
+const HYPHENATED_BASE_SPECIES = [
+    'Ho-Oh', 'Porygon-Z', 'Jangmo-o', 'Hakamo-o', 'Kommo-o',
+    'Ting-Lu', 'Chien-Pao', 'Wo-Chien', 'Chi-Yu', 'Nidoran-F', 'Nidoran-M',
+];
+
+function toShowdownSpriteId(name) {
+    if (name in SHOWDOWN_SPRITE_OVERRIDES) {
+        return SHOWDOWN_SPRITE_OVERRIDES[name];
+    }
+    const clean = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (let i = 0; i < HYPHENATED_BASE_SPECIES.length; i++) {
+        let base = HYPHENATED_BASE_SPECIES[i];
+        if (name === base) return clean(base);
+        if (name.startsWith(base + '-')) return clean(base) + '-' + clean(name.slice(base.length + 1));
+    }
+    let dashIdx = name.indexOf('-');
+    return dashIdx === -1 ? clean(name) : clean(name.slice(0, dashIdx)) + '-' + clean(name.slice(dashIdx + 1));
+}
+
+function setSidebarSprite(imgSelector, displayName, setDetails) {
+    if (displayName in calcToShowdownFormes) {
+        displayName = calcToShowdownFormes[displayName];
+    }
+    let fallbackName = displayName;
+
+    if (canMega(setDetails.item, displayName)) {
+        if (setDetails.item.includes(" Orb")) {
+            displayName = displayName + '-Primal';
+        }
+        else if (displayName == "Floette-Eternal") {
+            displayName = "Floette-Mega";
+        }
+        else if (displayName == "Tatsugiri") {
+            displayName = "Tatsugiri-Curly-Mega";
+        }
+        else if (displayName == "Meowstic") {
+            displayName = "Meowstic-M-Mega";
+        }
+        else if (!(displayName.includes("Zygarde"))) {
+            displayName = displayName + '-Mega';
+            let checkMegaXYZ = setDetails.item.indexOf(" ");
+            if (checkMegaXYZ != -1) {
+                displayName = displayName + "-" + setDetails.item.substring(checkMegaXYZ + 1);
+            }
+        }
+    }
+    else if (displayName == "Rayquaza" && setDetails.moves.includes("Dragon Ascent") && "Mega Rayquaza" in pokedex) {
+        displayName = "Rayquaza-Mega";
+    }
+    else if (displayName == "Meloetta" && setDetails.moves.includes("Relic Song")) {
+        displayName = 'Meloetta-Pirouette';
+    }
+    else if (displayName == "Keldeo" && setDetails.moves.includes("Secret Sword")) {
+        displayName = 'Keldeo-Resolute';
+    }
+    else if (displayName.includes("Darmanitan") && setDetails.ability == "Zen Mode") {
+        displayName = displayName + "-Zen";
+    }
+    else if (displayName == "Greninja" && setDetails.ability == "Battle Bond" && "Ash-Greninja" in pokedex) {
+        displayName = 'Greninja-Ash';
+    }
+    else if (setDetails.gmax_factor) {
+        displayName = displayName + '-Gmax';
+    }
+
+    let primaryId = toShowdownSpriteId(displayName);
+    let fallbackId = toShowdownSpriteId(fallbackName);
+    let $img = $(imgSelector).off('error');
+    $img.prop('src', SHOWDOWN_SPRITE_BASE + primaryId + '.png')
+        .one('error', function () {
+            if (fallbackId !== primaryId) {
+                $img.prop('src', SHOWDOWN_SPRITE_BASE + fallbackId + '.png')
+                    .one('error', function () {
+                        $img.prop('src', 'image_res/empty-slot.png');
+                    });
+            }
+            else {
+                $img.prop('src', 'image_res/empty-slot.png');
+            }
+        });
+}
+
 //For importing Hidden Power sets since for some reason Showdown neither explicitly puts IVs in the import that matches their default NOR uses an algorithm for said defaults
 var defaultHiddenPowerSD = {
     "Fighting": { "ivs": [31, 31, 30, 30, 30, 30], "dvs": [-1, 12, 12, -1, -1, -1] },

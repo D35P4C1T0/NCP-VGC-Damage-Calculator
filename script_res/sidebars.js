@@ -87,72 +87,11 @@ function reloadSidebar(pnum) {
 }
 
 function getSidebarImg(teamslotI, displayName) {
-    let displayNameExceptions = ['Urshifu', 'Urshifu-Rapid-Strike', 'Meowstic-M-Mega', 'Meowstic-F-Mega'];
-    let fallbackName = displayName;
     let pIndex = teamslotI[5] == 'L' ? 0 : teamslotI[5] == 'R' ? 1 : -1;
     let slotIndex = parseInt(teamslotI[6]) - 1;
     let setName = pIndex == 0 ? LEFT_SIDEBAR_NAMES[slotIndex] : pIndex == 1 ? RIGHT_SIDEBAR_NAMES[slotIndex] : -1;
     let setDetails = setdex[displayName][setName];
-
-    if (displayName in calcToShowdownFormes) {
-        displayName = calcToShowdownFormes[displayName];
-    }
-
-    if (setDetails.item in MEGA_STONE_USER_LOOKUP && MEGA_STONE_USER_LOOKUP[setDetails.item].includes(displayName)) {
-        if (setDetails.item.includes(" Orb")) {
-            displayName = displayName + '-Primal';
-        }
-        else if (displayName == "Floette-Eternal") {
-            displayName = "Floette-Mega";
-        }
-        else if (displayName == "Tatsugiri") {
-            displayName = "Tatsugiri-Curly-Mega";
-        }
-        else if (displayName == "Meowstic") {
-            displayName = "Meowstic-M-Mega";
-        }
-        else if (!(displayName.includes("Zygarde"))) {
-            displayName = displayName + '-Mega';
-            let checkMegaXYZ = setDetails.item.indexOf(" ");
-            if (checkMegaXYZ != -1) {
-                displayName = displayName + "-" + setDetails.item.substring(checkMegaXYZ + 1);
-            }
-        }
-    }
-    else if (displayName == "Rayquaza" && setDetails.moves.includes("Dragon Ascent") && "Mega Rayquaza" in pokedex) {
-        displayName = "Rayquaza-Mega";
-    }
-    else if (displayName == "Meloetta" && setDetails.moves.includes("Relic Song")) {
-        displayName = 'Meloetta-Pirouette';
-    }
-    else if (displayName == "Keldeo" && setDetails.moves.includes("Secret Sword")) {
-        displayName = 'Keldeo-Resolute';
-    }
-    else if (displayName.includes("Darmanitan") && setDetails.ability == "Zen Mode") {
-        displayName = displayName + "-Zen";
-    }
-    else if (displayName == "Greninja" && setDetails.ability == "Battle Bond" && "Ash-Greninja" in pokedex) {
-        displayName = 'Greninja-Ash';
-    }
-    else if (setDetails.gmax_factor) {
-        displayName = displayName + '-Gmax';
-    }
-
-    if (!(displayNameExceptions.includes(displayName))) {
-        displayName = displayName.replace(' ', '-').replace(/\.|'/g, '').toLowerCase();
-        $(teamslotI).prop('src', 'https://www.smogon.com/forums/media/minisprites/' + displayName + '.png')
-            .on('error', function () {
-                fallbackName = fallbackName.replace(' ', '-').replace(/\.|'/g, '').toLowerCase();
-                $(teamslotI).prop('src', 'https://www.smogon.com/forums/media/minisprites/' + fallbackName + '.png')
-                    .on('error', function () {
-                        $(teamslotI).prop('src', 'image_res/empty-slot.png');
-                    });
-            });
-    }
-    else {
-        let exceptionImgLinks = ['image_res/urshifu-single.png', 'image_res/urshifu-rapid.png', 'image_res/meowstic-mega-m.png', 'image_res/meowstic-mega-f.png',];
-        $(teamslotI).prop('src', exceptionImgLinks[displayNameExceptions.indexOf(displayName)]);
-    }
+    setSidebarSprite(teamslotI, displayName, setDetails);
 }
 
 function loadPreset(p, fullSetName) {
